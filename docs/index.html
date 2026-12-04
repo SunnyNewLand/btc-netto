@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BTC Netto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+/* VOICE work: a financial newspaper graphics-desk dashboard
+   IDEA a Swiss timetable: big hanging numbers, firm rules, no ornament
+   PICTURE price / price without noise / realized price chart under the key figures
+   COLOUR white, black, bitcoin orange #f7931a, blue #0a5cff for clean, signal red #e4002b for drops
+   TYPE Archivo wide 800 + Archivo
+   LAYOUT laptop: title and figures on top, full-width chart, then bands; phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#5b5b5b,#a3a3a3);--rule:light-dark(#0b0b0b,#f2f2f2);--line:light-dark(#dcdcdc,#2c2c2c);--panel:light-dark(#f4f4f2,#171717);--btc:#f7931a;--clean:light-dark(#0a5cff,#5b8dff);--red:light-dark(#e4002b,#ff4d6a);--green:light-dark(#00875a,#3ccf8e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);border-top:3px solid var(--rule)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,50px)}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:6px}
+p{margin:.4em 0;max-width:70ch}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.brand{font-weight:800;font-stretch:125%;font-size:18px}
+.brand b{color:var(--btc)}
+button,.btn{font:600 16px Archivo,sans-serif;min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--btc);outline-offset:2px}
+button:disabled{opacity:.5;cursor:wait}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:0;margin-top:22px;border-top:1px solid var(--line)}
+.fg{padding:14px 16px 14px 0;border-bottom:1px solid var(--line)}
+.fg .l{font-size:14px;color:var(--mute)}
+.fg .v{font-weight:800;font-stretch:112%;font-size:clamp(28px,3.4vw,40px);line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fg .d{font-size:14px}
+[hidden]{display:none!important}
+.seg{display:inline-flex;border:2px solid var(--ink);margin-top:6px}
+.seg button{border:0;min-height:36px;padding:0 12px;background:transparent;color:var(--ink);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.fig{position:relative;min-height:360px;margin-top:18px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Archivo,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:8px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.rows{margin-top:12px}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 4.2em;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.row.h{font-weight:700;color:var(--mute)}
+.bar{position:relative;height:16px}
+.bar span{position:absolute;top:0;height:100%}
+.bar:before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--mute)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.ladder{margin-top:12px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:12px 0 12px 14px;border-left:6px solid var(--line);margin-bottom:6px}
+.step.on{border-left-color:var(--btc)}
+.step .t{font-weight:700}
+.step .p{font-weight:800;font-stretch:112%;font-size:20px;white-space:nowrap;text-align:right}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border:1.5px solid currentColor;margin-left:6px;white-space:nowrap}
+.meter{display:flex;gap:4px;margin:10px 0}
+.meter span{flex:1;height:12px;background:var(--line)}
+.panel{background:var(--panel);padding:16px;border-top:2px solid var(--ink);margin-top:12px}
+.cal{margin-top:12px}
+.ev{display:grid;grid-template-columns:6.2em minmax(0,1fr) auto;gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.ev .dt{font-weight:800;font-stretch:112%;font-size:20px;line-height:1.1;white-space:nowrap}
+.ev .dt small{display:block;font-size:13px;font-weight:600;color:var(--mute);font-stretch:100%}
+.ev .rg{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ev .rg b{font-size:18px}
+.ev.mine .dt{color:var(--clean)}
+.ev button{min-height:32px;padding:0 10px;font-size:13px}
+form.add{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:10px;align-items:end;margin-top:14px}
+label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+input,select{font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);width:100%}
+.warn{border-left:6px solid var(--red);padding:8px 12px;margin-top:10px;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr));gap:0 24px}
+.stats div{padding:10px 0;border-bottom:1px solid var(--line)}
+.stats b{display:block;font-size:24px;font-weight:800;font-stretch:112%;white-space:nowrap}
+footer{font-size:14px}
+footer a{color:inherit}
+@media(max-width:600px){.row{grid-template-columns:4.2em minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 3.6em;font-size:13px}.ev{grid-template-columns:5em minmax(0,1fr)}.ev .rg{grid-column:2;text-align:left}}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:p 1.2s ease-out 1}@keyframes p{from{background:color-mix(in srgb,var(--btc) 35%,transparent)}to{background:transparent}}}
+.lang{font-size:14px;color:var(--mute)}
+.lang select{min-height:44px}
+</style>
+</head>
+<body>
+<header class="band" style="border-top:0">
+ <div class="wrap">
+  <div class="top">
+   <div class="brand"><b>BTC</b> Netto</div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <label class="lang" for="lang" style="display:flex;flex-direction:row;align-items:center;gap:6px"><span data-t="language">Language</span>
+     <select id="lang" style="width:auto"><option value="en">English</option><option value="it">Italiano</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option></select></label>
+    <button id="refresh" type="button" data-t="refresh">Refresh now</button>
+    <a id="full" class="btn ghost" href="#" target="_blank" rel="noopener" hidden data-t="full">Full recalculation</a>
+   </div>
+  </div>
+  <h1 id="headline" style="margin-top:18px">Bitcoin net of noise</h1>
+  <p id="sub" class="mute"></p>
+  <div class="figs">
+   <div class="fg" id="f-live"><div class="l" data-t="f_live">Price now</div><div class="v" id="v-live">…</div><div class="d mute" id="d-live"></div></div>
+   <div class="fg"><div class="l" data-t="f_clean">Price without noise</div><div class="v" id="v-clean" style="color:var(--clean)">…</div><div class="d" id="d-clean"></div>
+    <div class="seg" role="group" id="seg"><button type="button" data-h="13" aria-pressed="true">3m</button><button type="button" data-h="26" aria-pressed="false">6m</button><button type="button" data-h="52" aria-pressed="false">12m</button></div></div>
+   <div class="fg"><div class="l" data-t="f_rp">Average purchase price</div><div class="v" id="v-rp">…</div><div class="d mute" id="d-rp"></div></div>
+   <div class="fg"><div class="l" data-t="f_mvrv">Price / average price (MVRV)</div><div class="v" id="v-mvrv">…</div><div class="d mute" id="d-mvrv"></div></div>
+  </div>
+  <div class="fig" id="fig1"><svg id="s1" role="img"></svg></div>
+  <div class="legend"><span><i style="background:var(--btc)"></i><span data-t="lg_price">Market price</span></span><span><i style="background:var(--clean)"></i><span data-t="lg_clean">Without noise</span></span><span><i style="background:var(--ink);height:2px"></i><span data-t="lg_rp">Average purchase price</span></span></div>
+ </div>
+</header>
+
+<section class="band"><div class="wrap cols">
+ <div>
+  <h2 data-t="h_contrib">What moved the price, month by month</h2>
+  <p class="mute small" data-t="p_contrib"></p>
+  <div class="rows" id="contrib"></div>
+ </div>
+ <div>
+  <h2 data-t="h_ladder">Entry zones</h2>
+  <p class="mute small" data-t="p_ladder"></p>
+  <div class="ladder" id="ladder"></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+ <div>
+  <h2 data-t="h_clim">Outlook for the next quarter</h2>
+  <p class="mute small" data-t="p_clim"></p>
+  <div class="meter" id="meter" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+  <p><b id="clim-label"></b></p>
+  <div class="stats" id="clim"></div>
+ </div>
+ <div>
+  <h2 data-t="h_live">Leverage and liquidity now</h2>
+  <p class="mute small" data-t="p_live"></p>
+  <div class="stats" id="live"></div>
+  <div id="warns"></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2 data-t="h_cal">Calendar: what to expect</h2>
+ <p class="mute small" id="cal-intro"></p>
+ <div class="cal" id="cal"></div>
+ <div class="panel">
+  <b data-t="add_h">Add your own event</b>
+  <p class="mute small" data-t="add_p"></p>
+  <form class="add" id="add">
+   <label><span data-t="add_date">Date</span><input type="date" id="ev-date" required></label>
+   <label><span data-t="add_type">Type</span><select id="ev-type"></select></label>
+   <label><span data-t="add_desc">Description</span><input type="text" id="ev-title" maxlength="80"></label>
+   <button type="submit" data-t="add_btn">Add</button>
+  </form>
+ </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+ <p id="upd"></p>
+ <p class="mute" id="model-note"></p>
+ <p class="mute" data-t="sources"></p>
+ <p class="mute" data-t="disclaimer"></p>
+</div></footer>
+
+<script>window.APP_CONFIG={repo:""};</script>
+<script src="data.js"></script>
+<script src="i18n.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I=window.I18N;
+let L=(()=>{try{const s=localStorage.getItem('btcnetto-lang');if(s&&I[s])return s}catch(e){}const n=(navigator.language||'en').slice(0,2);return I[n]?n:'en'})();
+const t=(k,v={})=>{let s=(I[L][k]??I.en[k]??k);for(const [a,b] of Object.entries(v))s=s.split('{'+a+'}').join(b);return s};
+const loc=()=>({en:'en-US',it:'it-IT',es:'es-ES',fr:'fr-FR',de:'de-DE'})[L];
+const nf=(v,d=0)=>v.toLocaleString(loc(),{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=v=>v==null||isNaN(v)?'–':'$'+nf(Math.round(v));
+const pct=(v,d=1)=>(v>0?'+':v<0?'−':'')+nf(Math.abs(v),d)+'%';
+const dObj=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d||1)};
+const fmtDate=s=>dObj(s).toLocaleDateString(loc(),{day:'numeric',month:'short'});
+const wd=s=>dObj(s).toLocaleDateString(loc(),{weekday:'short',year:'numeric'});
+const monthName=s=>dObj(s).toLocaleDateString(loc(),{month:'long'});
+const monShort=s=>dObj(s).toLocaleDateString(loc(),{month:'short',year:'2-digit'});
+let D=window.APP_DATA, live=null, liveTime=null, H='13';
+const TYPES=['FOMC','CPI','NFP','PCE','OPTQ','OPTM','OTHER'];
+const store={get(){try{return JSON.parse(localStorage.getItem('btcnetto-events')||'[]')}catch(e){return[]}},set(v){try{localStorage.setItem('btcnetto-events',JSON.stringify(v))}catch(e){}}};
+
+async function fetchLive(){
+  const tries=[async()=>{const r=await fetch('https://api.coinbase.com/v2/prices/BTC-USD/spot');const j=await r.json();return +j.data.amount},
+               async()=>{const r=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');const j=await r.json();return +j.bitcoin.usd}];
+  for(const f of tries){try{const v=await f();if(v>0){live=v;liveTime=new Date();return true}}catch(e){}}
+  return false;
+}
+function reloadData(){return new Promise(res=>{const s=document.createElement('script');s.src='data.js?t='+Date.now();s.onload=()=>{D=window.APP_DATA;res(true)};s.onerror=()=>res(false);document.body.appendChild(s)})}
+const price=()=>live??D.price_last_close.usd;
+const cleanPrice=()=>price()*Math.exp(-D.noise[H].noise_log);
+
+function staticText(){
+  document.documentElement.lang=L;
+  for(const e of document.querySelectorAll('[data-t]'))e.textContent=t(e.dataset.t);
+  $('ev-title').placeholder=t('add_ph');
+  $('s1').setAttribute('aria-label',t('chart_aria'));
+  $('seg').setAttribute('aria-label',t('seg_aria'));
+  for(const b of document.querySelectorAll('#seg button'))b.textContent=t('m'+b.dataset.h);
+  const cur=$('ev-type').value;
+  $('ev-type').innerHTML=TYPES.map(k=>`<option value="${k}">${esc(t('ev_'+k))}</option>`).join('');
+  if(cur)$('ev-type').value=cur;
+}
+
+function renderTop(){
+  const p=price(), rp=D.realized_price.usd, mv=p/rp, c=cleanPrice(), n=D.noise[H];
+  $('v-live').textContent=usd(p);
+  $('d-live').textContent=live?t('live_on',{time:liveTime.toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'}),close:usd(D.price_last_close.usd)}):t('live_off',{date:fmtDate(D.price_last_close.date)});
+  $('v-clean').textContent=usd(c);
+  const diff=(c/p-1)*100;
+  $('d-clean').innerHTML=`<span class="${diff>=0?'pos':'neg'}">${esc(pct(diff))}</span> <span class="mute">${esc(t('clean_detail',{lev:pct(n.leva_pct),mac:pct(n.macro_pct)}))}</span>`;
+  $('v-rp').textContent=usd(rp);
+  $('d-rp').textContent=t('rp_detail',{date:fmtDate(D.realized_price.date)});
+  $('v-mvrv').textContent=nf(mv,2);
+  $('v-mvrv').style.color=mv<1?'var(--green)':mv>2.4?'var(--red)':'var(--ink)';
+  $('d-mvrv').textContent=t('mvrv_detail',{min:nf(D.realized_price.mvrv_min_2022,2),max:nf(D.realized_price.mvrv_max,2)});
+  const gap=(p/rp-1)*100;
+  $('headline').textContent=gap<0?t('hl_below',{g:pct(gap)}):gap<8?t('hl_near',{g:pct(gap)}):t('hl_above',{g:pct(gap)});
+  const fl=D.flows.sum_20d_musd;
+  $('sub').textContent=t('sub',{m:t('m'+H),c:usd(c),f:(fl>0?'+':fl<0?'−':'')+nf(Math.abs(fl)/1000,1),cl:t('cl'+D.climate.score)});
+  for(const b of document.querySelectorAll('#seg button'))b.setAttribute('aria-pressed',b.dataset.h===H);
+}
+
+const s1=$('s1');
+function draw(){
+  const W=s1.clientWidth,Hh=s1.clientHeight;if(!W)return;
+  const c=D.chart_recent, n=c.dates.length, m={l:8,r:W<520?52:70,t:14,b:26};
+  const all=[...c.price,...c.clean,...c.rp.filter(v=>v!=null)];
+  if(live)all.push(live);
+  const lo=Math.min(...all)*0.95, hi=Math.max(...all)*1.03;
+  const x=i=>m.l+(W-m.l-m.r)*i/(n-1), y=v=>m.t+(Hh-m.t-m.b)*(1-(Math.log(v)-Math.log(lo))/(Math.log(hi)-Math.log(lo)));
+  const path=a=>a.map((v,i)=>v==null?'':(i&&a[i-1]!=null?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1)).join('');
+  const step=hi>150000?25000:hi>60000?10000:5000; let g='';
+  for(let v=Math.ceil(lo/step)*step;v<hi;v+=step){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${W-m.r+6}" y="${y(v)+4}">${v/1000}k</text>`}
+  let lbl='';const every=W<520?26:13;
+  for(let i=Math.round(every/2);i<n;i+=every)lbl+=`<text x="${x(i)}" y="${Hh-6}" text-anchor="middle">${esc(monShort(c.dates[i]))}</text>`;
+  const li=n-1;
+  s1.innerHTML=g+lbl+
+   `<path d="${path(c.rp)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>`+
+   `<path d="${path(c.clean)}" fill="none" stroke="var(--clean)" stroke-width="2.5"/>`+
+   `<path d="${path(c.price)}" fill="none" stroke="var(--btc)" stroke-width="3"/>`+
+   `<circle cx="${x(li)}" cy="${y(c.price[li])}" r="4.5" fill="var(--btc)"/>`+
+   (live?`<circle cx="${W-m.r+2}" cy="${y(live)}" r="5" fill="none" stroke="var(--btc)" stroke-width="2"/>`:'');
+}
+const ro1=new ResizeObserver(draw);ro1.observe(s1);
+
+function renderContrib(){
+  const c=D.contrib, mx=Math.max(8,...c.macro.map(Math.abs),...c.leva.map(Math.abs),...c.etf.map(Math.abs));
+  const bar=v=>{const w=Math.abs(v)/mx*50;return `<div class="bar"><span style="${v>=0?'left:50%':'right:50%'};width:${w}%;background:${v>=0?'var(--green)':'var(--red)'}"></span></div>`};
+  $('contrib').innerHTML=`<div class="row h"><span>${esc(t('c_month'))}</span><span>${esc(t('c_macro'))}</span><span>${esc(t('c_lev'))}</span><span>${esc(t('c_etf'))}</span><span class="num">BTC</span></div>`+
+   c.months.map((mo,i)=>`<div class="row"><span>${esc(monShort(mo))}</span>${bar(c.macro[i])}${bar(c.leva[i])}${bar(c.etf[i])}<span class="num ${c.btc[i]>=0?'pos':'neg'}">${esc(pct(c.btc[i],0))}</span></div>`).join('');
+}
+
+function renderLadder(){
+  const p=price(), rp=D.realized_price.usd, fl=D.flows.sum_20d_musd;
+  const Ls=[['z1',rp*1.10],['z2',rp],['z3',rp*0.90],['z4',rp*D.realized_price.mvrv_min_2022],['z5',null]];
+  $('ladder').innerHTML=Ls.map(([k,v])=>{const on=v==null?fl>0:p<=v;const st=v==null?(fl>0?t('yes'):t('not_yet')):(on?t('reached'):t('away',{p:pct((v/p-1)*100)}));
+    const val=v==null?(fl>0?'+':fl<0?'−':'')+nf(Math.abs(fl)/1000,1)+' '+t('bn'):usd(v);
+    return `<div class="step ${on?'on':''}"><div><span class="t">${esc(t(k+'_t'))}</span><span class="tag" style="color:${on?'var(--btc)':'var(--mute)'}">${esc(st)}</span><div class="mute small">${esc(t(k+'_d'))}</div></div><div class="p">${esc(val)}</div></div>`}).join('');
+}
+
+function renderClimate(){
+  const c=D.climate, sc=c.score, cols=['var(--red)','var(--red)','var(--mute)','var(--green)','var(--green)'];
+  [...$('meter').children].forEach((e,i)=>e.style.background=i===sc+2?cols[i]:'var(--line)');
+  $('clim-label').textContent=t('outlook')+': '+t('cl'+sc);
+  const hd=c.dxy_hist[c.dxy_state], hr=c.ry_hist[c.ry_state];
+  $('clim').innerHTML=`<div><span class="mute small">${esc(t('dxy13'))}</span><b>${esc(pct(c.dxy_13w_pct))}</b><span class="small">${esc(t('hist',{st:t('st_'+c.dxy_state),a:pct(hd.btc_next13w_avg_pct),u:hd.btc_next13w_up_pct}))}</span></div>`+
+   `<div><span class="mute small">${esc(t('ry13'))}</span><b>${c.real_yield_13w_bp>0?'+':''}${c.real_yield_13w_bp} bp</b><span class="small">${esc(t('hist',{st:t('st_'+c.ry_state),a:pct(hr.btc_next13w_avg_pct),u:hr.btc_next13w_up_pct}))}</span></div>`;
+}
+
+function renderLive(){
+  const d=D.derivatives_live, s=D.stablecoins, f=D.flows, fg=D.fear_greed;
+  const fgl=v=>t(v<=20?'fg1':v<=40?'fg2':v<=60?'fg3':v<=80?'fg4':'fg5');
+  $('live').innerHTML=(d?`<div><span class="mute small">${esc(t('funding'))}</span><b class="${d.funding_annual_pct<0?'neg':''}">${esc(pct(d.funding_annual_pct))}</b></div>`:'')+
+   `<div><span class="mute small">${esc(t('etf5'))}</span><b class="${f.sum_5d_musd<0?'neg':'pos'}">${f.sum_5d_musd>0?'+':f.sum_5d_musd<0?'−':''}${esc(nf(Math.abs(f.sum_5d_musd)))} ${esc(t('mn'))}</b><span class="small mute">${esc(t('as_of',{d:fmtDate(f.last_date)}))}</span></div>`+
+   (fg?`<div><span class="mute small">${esc(t('fg'))}</span><b>${fg.value} · ${esc(fgl(fg.value))}</b><span class="small mute">${esc(t('fg_note',{v:fg.value_30d_ago}))}</span></div>`:'')+
+   (s?`<div><span class="mute small">${esc(t('stable'))}</span><b>${esc(nf(s.total_bn,1))} ${esc(t('bn'))}</b><span class="small ${s.change_30d_pct<0?'neg':'pos'}">${esc(t('in30',{p:pct(s.change_30d_pct)}))}</span></div>`:'');
+  $('warns').innerHTML=(D.warnings||[]).map(w=>`<div class="warn">${esc(t('w_'+(w.code||'generic')))}</div>`).join('');
+}
+
+function evTitle(e){
+  if(e.mine)return e.title||t('ev_'+e.type);
+  return e.ref?t('ev_'+e.type)+' ('+monthName(e.ref)+')':t('ev_'+e.type);
+}
+function renderCal(){
+  const st=D.event_stats, nm=st._normal, p=price();
+  $('cal-intro').textContent=t('cal_intro',{n:nf(nm.avg_abs_daily_pct,2)});
+  const today=new Date();today.setHours(0,0,0,0);
+  const mine=store.get().map((e,i)=>({...e,mine:true,idx:i}));
+  const ev=[...D.events,...mine].filter(e=>dObj(e.date)>=today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,14);
+  $('cal').innerHTML=ev.map(e=>{const s=st[e.type];let right=`<span class="mute small">${esc(t('no_hist'))}</span>`,info='';
+    if(s){right=`<b>± ${esc(usd(p*s.avg_abs_move_pct/100))}</b><br><span class="small mute">${esc(nf(s.avg_abs_move_pct,2))}% · ${esc(t(s.vol_ratio>=1.2?'vol_hi':s.vol_ratio<0.85?'vol_lo':'vol_eq'))}</span>`;
+      info=t('ev_info',{u:s.up_pct,a:pct(s.avg7_pct),n:s.n})}
+    return `<div class="ev ${e.mine?'mine':''}"><div class="dt">${esc(fmtDate(e.date))}<small>${esc(wd(e.date))}</small></div><div><b>${esc(evTitle(e))}</b>${e.mine?` <span class="tag" style="color:var(--clean)">${esc(t('yours'))}</span>`:''}<div class="small mute">${esc(info)}</div>${e.mine?`<button type="button" class="ghost" data-del="${e.idx}">${esc(t('remove'))}</button>`:''}</div><div class="rg">${right}</div></div>`}).join('')||`<p class="mute">${esc(t('no_events'))}</p>`;
+}
+
+function renderAll(){staticText();renderTop();draw();renderContrib();renderLadder();renderClimate();renderLive();renderCal();
+  const u=new Date(D.updated_at);
+  $('upd').textContent=t('updated',{d:u.toLocaleString(loc(),{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}),w:fmtDate(D.model_week_end)});
+  $('model-note').textContent=t('model_note',{p:D.explained_since_2024_pct});}
+
+$('lang').value=L;
+$('lang').addEventListener('change',e=>{L=e.target.value;try{localStorage.setItem('btcnetto-lang',L)}catch(err){}renderAll()});
+{const d=new Date(); $('ev-date').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+$('add').addEventListener('submit',e=>{e.preventDefault();const v=store.get();const ty=$('ev-type').value;v.push({date:$('ev-date').value,type:ty,title:$('ev-title').value.trim()});store.set(v);$('ev-title').value='';renderCal()});
+$('cal').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const v=store.get();v.splice(+b.dataset.del,1);store.set(v);renderCal()});
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;H=b.dataset.h;renderTop()});
+$('refresh').addEventListener('click',async()=>{const b=$('refresh');b.disabled=true;b.textContent=t('refreshing');await reloadData();await fetchLive();renderAll();$('f-live').classList.remove('pulse');void $('f-live').offsetWidth;$('f-live').classList.add('pulse');b.disabled=false;b.textContent=t('refresh')});
+if(window.APP_CONFIG.repo){const a=$('full');a.href='https://github.com/'+window.APP_CONFIG.repo+'/actions/workflows/update.yml';a.hidden=false}
+
+if(!D){staticText();$('headline').textContent=t('no_data');}
+else{renderAll();fetchLive().then(ok=>{if(ok)renderAll()});setInterval(()=>fetchLive().then(ok=>{if(ok){renderTop();renderLadder();renderCal();draw()}}),60000)}
+}
+</script>
+</body>
+</html>
